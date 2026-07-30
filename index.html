@@ -473,7 +473,7 @@ td{padding:8px 12px;vertical-align:middle}
 // ── CONFIG ──
 // ── URLs CSV (Google Sheets publicados) ──
 const CSV = {
-  candidatos:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vSiyhXfwDZR57BjkP96U7IgTwFdqkS966x5Y6C1OUBD6_7euKG29zBe2yjN8hD2bMlPQ2CbnZYMfjy-/pub?gid=0&single=true&output=csv',
+  candidatos:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vSiyhXfwDZR57BjkP96U7IgTwFdqkS966x5Y6C1OUBD6_7euKG29zBe2yjN8hD2bMlPQ2CbnZYMfjy-/pub?gid=624112000&single=true&output=csv',
   entrevistas: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSiyhXfwDZR57BjkP96U7IgTwFdqkS966x5Y6C1OUBD6_7euKG29zBe2yjN8hD2bMlPQ2CbnZYMfjy-/pub?gid=1695675193&single=true&output=csv',
   finanzas:    'https://docs.google.com/spreadsheets/d/e/2PACX-1vSiyhXfwDZR57BjkP96U7IgTwFdqkS966x5Y6C1OUBD6_7euKG29zBe2yjN8hD2bMlPQ2CbnZYMfjy-/pub?gid=1016492241&single=true&output=csv',
   impresiones: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSiyhXfwDZR57BjkP96U7IgTwFdqkS966x5Y6C1OUBD6_7euKG29zBe2yjN8hD2bMlPQ2CbnZYMfjy-/pub?gid=1904203587&single=true&output=csv',
@@ -529,18 +529,29 @@ async function sync() {
 
     // Parsear candidatos
     const rowsCand = parseCSV(tCand);
-    STORE.candidatos = rowsCand.slice(1).filter(r => r[4] && r[4].trim()).map(r => ({
-      fPost:   fF(r[1]),
-      fuente:  (r[2]||'').trim(),
-      cohorte: (r[3]||'').trim(),
-      nombre:  (r[4]||'').trim(),
-      estado:  (r[6]||'A contactar').trim(),
-      fCont:   fF(r[7]),
-      fEnt:    fF(r[8]),
-      fBrok:   fF(r[9]),
-      fIng:    fF(r[10]),
-      motivo:  (r[11]||'Sin especificar').trim(),
-      score:   pN(r[14]),
+    // Nueva estructura BD_Candidatos (sin ID):
+    // 0:Fuente 1:Cohorte 2:Nombre 3:Teléfono 4:EstadoActual 5:FechaPost
+    // 6:Filtrado 7:Contactado 8:Entrevistado 9:AprobBroker 10:ProxIngreso
+    // 11:Ingresado 12:IngBaja 13:RechazadoBaja 14:Motivo 15:TReaccion 16:TiempoHiring 17:Score 18:Comentarios
+    STORE.candidatos = rowsCand.slice(1).filter(r => r[2] && r[2].trim()).map(r => ({
+      fuente:   (r[0]||'').trim(),
+      cohorte:  (r[1]||'').trim(),
+      nombre:   (r[2]||'').trim(),
+      telefono: (r[3]||'').trim(),
+      estado:   (r[4]||'Sin iniciar').trim(),
+      fPost:    fF(r[5]),
+      fFilt:    fF(r[6]),
+      fCont:    fF(r[7]),
+      fEnt:     fF(r[8]),
+      fBrok:    fF(r[9]),
+      fProxIng: fF(r[10]),
+      fIng:     fF(r[11]),
+      fIngBaja: fF(r[12]),
+      fRech:    fF(r[13]),
+      motivo:   (r[14]||'Sin especificar').trim(),
+      tReac:    pN(r[15]),
+      tHiring:  pN(r[16]),
+      score:    pN(r[17]),
     }));
 
     // Parsear entrevistas
@@ -666,9 +677,9 @@ function renderInvSummary(imps, fins, cands){
 // ── KPIs ──
 function renderKPIs(cands, imps, fins){
   const total = cands.length;
-  const ing = cands.filter(c=>c.estado==='Ingresado').length;
-  const ingBaja = cands.filter(c=>c.estado==='Ingresado/Baja').length;
-  const ent = cands.filter(c=>c.fEnt&&c.fEnt!=='').length;
+  const ing = cands.filter(c=>c.fIng&&c.fIng!==''||c.estado==='Ingresado').length;
+  const ingBaja = cands.filter(c=>c.fIngBaja&&c.fIngBaja!==''||c.estado==='Ingresado/Baja').length;
+  const ent = cands.filter(c=>c.fEnt&&c.fEnt!==''&&c.fEnt!=='1899-12-30').length;
   const metaLeads = imps.reduce((a,b)=>a+b.resultados,0);
   const mInv = imps.reduce((a,b)=>a+b.gastado,0);
   const tasa = total>0?((ing/total)*100).toFixed(1):0;
@@ -725,26 +736,27 @@ function renderFunnelBD(cands, canal){
   else if(canal==='otros') fc = cands.filter(c=>c.fuente&&!c.fuente.toLowerCase().includes('meta'));
   else fc = cands;
 
-  // Usar campo estado para determinar avance (más confiable que fechas)
-  const total   = fc.length;
-  // Para contactados/entrevistados usar fechas si existen, sino estado
-  const contactados = fc.filter(c=>(c.fCont&&c.fCont!==''&&c.fCont!=='1899-12-30')||
-    ['En proceso','Entrevistado','Aprobado para Broker','Próximo Ingreso','Ingresado','Ingresado/Baja'].includes(c.estado)).length;
-  const entrevistados = fc.filter(c=>(c.fEnt&&c.fEnt!==''&&c.fEnt!=='1899-12-30')||
-    ['Entrevistado','Aprobado para Broker','Próximo Ingreso','Ingresado','Ingresado/Baja'].includes(c.estado)).length;
-  const broker = fc.filter(c=>(c.fBrok&&c.fBrok!==''&&c.fBrok!=='1899-12-30')||
-    ['Aprobado para Broker','Próximo Ingreso','Ingresado','Ingresado/Baja'].includes(c.estado)).length;
-  const proximo = fc.filter(c=>['Próximo Ingreso','Ingresado','Ingresado/Baja'].includes(c.estado)).length;
-  const ingresados = fc.filter(c=>c.estado==='Ingresado').length;
-  const ingBaja = fc.filter(c=>c.estado==='Ingresado/Baja').length;
+  // Nueva estructura: medimos por fechas (fuente de verdad) + fallback estado
+  const isValid = v => v && v !== '' && v !== '1899-12-30';
+  const hasEstado = (c, estados) => estados.includes(c.estado);
+
+  const total       = fc.length;
+  const filtrados   = fc.filter(c => isValid(c.fFilt) || hasEstado(c,['Filtrado','Contactado','Entrevistado','Aprobado Broker','Próximo Ingreso','Ingresado','Ingresado/Baja'])).length;
+  const contactados = fc.filter(c => isValid(c.fCont) || hasEstado(c,['Contactado','Entrevistado','Aprobado Broker','Próximo Ingreso','Ingresado','Ingresado/Baja'])).length;
+  const entrevistados = fc.filter(c => isValid(c.fEnt) || hasEstado(c,['Entrevistado','Aprobado Broker','Próximo Ingreso','Ingresado','Ingresado/Baja'])).length;
+  const broker      = fc.filter(c => isValid(c.fBrok) || hasEstado(c,['Aprobado Broker','Próximo Ingreso','Ingresado','Ingresado/Baja'])).length;
+  const proximo     = fc.filter(c => isValid(c.fProxIng) || hasEstado(c,['Próximo Ingreso','Ingresado','Ingresado/Baja'])).length;
+  const ingresados  = fc.filter(c => isValid(c.fIng) || c.estado==='Ingresado').length;
+  const ingBaja     = fc.filter(c => isValid(c.fIngBaja) || c.estado==='Ingresado/Baja').length;
 
   const stages = [
-    {l:'Postulados',         n:total,        c:'#0891b2'},
-    {l:'Contactados',        n:contactados,  c:'#f59e0b'},
-    {l:'Entrevistados',      n:entrevistados,c:'#d97706'},
-    {l:'Aprobados Broker',   n:broker,       c:'#b45309'},
-    {l:'Próximo Ingreso',    n:proximo,      c:'#1F6C43'},
-    {l:'Ingresados',         n:ingresados,   c:'#166534'},
+    {l:'Postulados',       n:total,          c:'#0891b2'},
+    {l:'Filtrados',        n:filtrados,      c:'#7c3aed'},
+    {l:'Contactados',      n:contactados,    c:'#f59e0b'},
+    {l:'Entrevistados',    n:entrevistados,  c:'#d97706'},
+    {l:'Aprobados Broker', n:broker,         c:'#b45309'},
+    {l:'Próximo Ingreso',  n:proximo,        c:'#1F6C43'},
+    {l:'Ingresados',       n:ingresados,     c:'#166534'},
   ];
   renderFunnel('funnel-bd', stages);
 
@@ -807,12 +819,14 @@ function renderFunnel(id, stages){
 
 // ── TIEMPOS ──
 function renderTiempos(cands){
-  const t1 = avg(cands.map(c=>diffDays(c.fPost,c.fCont)));
-  const t2 = avg(cands.map(c=>diffDays(c.fCont,c.fEnt)));
-  const t3 = avg(cands.map(c=>diffDays(c.fEnt,c.fBrok)));
-  const t4 = avg(cands.map(c=>diffDays(c.fPost,c.fIng)));
+  const t0 = avg(cands.map(c=>diffDays(c.fPost,c.fFilt)));   // post → filtrado
+  const t1 = avg(cands.map(c=>diffDays(c.fPost,c.fCont)));   // post → contacto
+  const t2 = avg(cands.map(c=>diffDays(c.fCont,c.fEnt)));    // contacto → entrevista
+  const t3 = avg(cands.map(c=>diffDays(c.fEnt,c.fBrok)));    // entrevista → broker
+  const t4 = avg(cands.map(c=>c.tHiring||diffDays(c.fPost,c.fIng))); // total
   document.getElementById('time-box').innerHTML = `
-    <div class="time-item"><div class="time-val">${t1}</div><div class="time-lbl">Postulación → Contacto</div><div class="time-sub">días promedio</div></div>
+    <div class="time-item"><div class="time-val">${t0}</div><div class="time-lbl">Postulación → Filtrado</div><div class="time-sub">días promedio</div></div>
+    <div class="time-item"><div class="time-val">${t1}</div><div class="time-lbl">Postulación → Contacto</div><div class="time-sub">días promedio (T. Reacción)</div></div>
     <div class="time-item"><div class="time-val">${t2}</div><div class="time-lbl">Contacto → Entrevista</div><div class="time-sub">días promedio</div></div>
     <div class="time-item"><div class="time-val">${t3}</div><div class="time-lbl">Entrevista → Broker</div><div class="time-sub">días promedio</div></div>
     <div class="time-item"><div class="time-val">${t4}</div><div class="time-lbl">Proceso Total</div><div class="time-sub">postulación → ingreso</div></div>
@@ -824,12 +838,13 @@ function renderComparativo(cands){
   const meta = cands.filter(c=>c.fuente&&c.fuente.toLowerCase().includes('meta'));
   const li = cands.filter(c=>c.fuente&&c.fuente.toLowerCase().includes('linkedin'));
   const metricas = [
-    { l:'Contactados', mV:meta.filter(c=>c.fCont).length/Math.max(meta.length,1), lV:li.filter(c=>c.fCont).length/Math.max(li.length,1) },
-    { l:'Entrevistados', mV:meta.filter(c=>c.fEnt).length/Math.max(meta.length,1), lV:li.filter(c=>c.fEnt).length/Math.max(li.length,1) },
-    { l:'Ingresados', mV:meta.filter(c=>c.estado==='Ingresado').length/Math.max(meta.length,1), lV:li.filter(c=>c.estado==='Ingresado').length/Math.max(li.length,1) },
+    { l:'Filtrados (CV revisado)', mV:meta.filter(c=>c.fFilt&&c.fFilt!=='').length/Math.max(meta.length,1), lV:li.filter(c=>c.fFilt&&c.fFilt!=='').length/Math.max(li.length,1) },
+    { l:'Contactados', mV:meta.filter(c=>c.fCont&&c.fCont!=='').length/Math.max(meta.length,1), lV:li.filter(c=>c.fCont&&c.fCont!=='').length/Math.max(li.length,1) },
+    { l:'Entrevistados', mV:meta.filter(c=>c.fEnt&&c.fEnt!=='').length/Math.max(meta.length,1), lV:li.filter(c=>c.fEnt&&c.fEnt!=='').length/Math.max(li.length,1) },
+    { l:'Ingresados', mV:meta.filter(c=>c.fIng&&c.fIng!==''||c.estado==='Ingresado').length/Math.max(meta.length,1), lV:li.filter(c=>c.fIng&&c.fIng!==''||c.estado==='Ingresado').length/Math.max(li.length,1) },
     { l:'T. Reacción prom.', mV:null, lV:null,
-      mDias:avg(meta.map(c=>diffDays(c.fPost,c.fCont))),
-      lDias:avg(li.map(c=>diffDays(c.fPost,c.fCont))), tipo:'dias' },
+      mDias:avg(meta.map(c=>c.tReac||diffDays(c.fPost,c.fCont))),
+      lDias:avg(li.map(c=>c.tReac||diffDays(c.fPost,c.fCont))), tipo:'dias' },
   ];
 
   document.getElementById('comp-box').innerHTML = `
