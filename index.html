@@ -200,14 +200,16 @@ header{
 svg.line-chart{width:100%;height:100%}
 
 /* ── TIEMPO CARDS ── */
-.time-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.time-grid{display:grid;grid-template-columns:1fr;gap:8px}
 .time-item{
-  background:var(--slate);border-radius:8px;padding:14px;
-  text-align:center;border:1px solid var(--border);
+  background:var(--slate);border-radius:8px;padding:10px 14px;
+  border:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;
 }
-.time-val{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--ink)}
-.time-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-top:4px;font-weight:600}
-.time-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.time-val{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--ink);min-width:36px;text-align:right;flex-shrink:0}
+.time-info{display:flex;flex-direction:column;gap:1px}
+.time-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:600}
+.time-sub{font-size:10px;color:var(--muted)}
 
 /* ── COMPARATIVO ── */
 .comp-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)}
@@ -358,32 +360,16 @@ td{padding:8px 12px;vertical-align:middle}
 <!-- MAIN -->
 <div class="main">
 
-  <!-- KPIs -->
+  <!-- 1 · KPIs — primera lectura, números clave -->
   <div class="kpi-row" id="kpi-box"></div>
 
-  <!-- FUNNEL META IMPRESIONES — solo, ancho completo -->
-  <div class="section-label">Meta ADS · Rendimiento de Campaña (Plataforma)</div>
-  <div class="card" style="margin-bottom:20px">
-    <div class="card-head">
-      <div>
-        <div class="card-title">Funnel de Impresiones Meta</div>
-        <div class="card-sub">Desde impresiones en plataforma hasta leads reportados por Meta</div>
-      </div>
-      <span class="badge" style="background:#ede9fe;color:#5b21b6">BD Meta Impresiones</span>
-    </div>
-    <div class="card-body">
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0" id="funnel-meta-imp-stats"></div>
-      <div style="margin-top:16px" id="funnel-meta-imp"></div>
-    </div>
-  </div>
-
-  <!-- FUNNEL BD RECLUTAMIENTO — con selector de canal -->
-  <div class="section-label">BD Reclutamiento · Funnel de Conversión</div>
+  <!-- 2 · FUNNEL BD + TIEMPOS — corazón del dashboard -->
+  <div class="section-label">Pipeline de Reclutamiento · Conversión y Tiempos</div>
   <div class="card" style="margin-bottom:20px">
     <div class="card-head">
       <div>
         <div class="card-title">Postulados → Ingresados</div>
-        <div class="card-sub">Filtrado por canal de origen</div>
+        <div class="card-sub">Cada etapa medida por fecha de registro — filtrado por canal de origen</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="canal-btn active" onclick="setCanalFunnel('todos',this)">Todos</button>
@@ -392,61 +378,38 @@ td{padding:8px 12px;vertical-align:middle}
         <button class="canal-btn" onclick="setCanalFunnel('otros',this)">Otros</button>
       </div>
     </div>
-    <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">
       <div>
         <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">Etapas del proceso</div>
         <div id="funnel-bd"></div>
       </div>
       <div>
-        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">Bajas y motivos</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">Bajas y motivos de salida</div>
         <div id="bajas-box"></div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">Tiempos promedio de proceso</div>
+        <div class="time-grid" id="time-box"></div>
       </div>
     </div>
   </div>
 
-  <!-- TIEMPOS + EFECTIVIDAD + COMPARATIVO -->
-  <div class="section-label">Tiempos & Efectividad por Canal</div>
-  <div class="grid-3" style="margin-bottom:20px">
-    <div class="card">
-      <div class="card-head"><div class="card-title">Tiempos Promedio de Proceso</div></div>
-      <div class="card-body"><div class="time-grid" id="time-box"></div></div>
-    </div>
+  <!-- 3 · EFECTIVIDAD POR CANAL — complemento directo del funnel -->
+  <div class="section-label">Efectividad por Canal de Origen</div>
+  <div class="grid-2" style="margin-bottom:20px">
     <div class="card">
       <div class="card-head">
-        <div><div class="card-title">Meta vs LinkedIn · Conversión</div><div class="card-sub">Tasa por etapa y tiempo de reacción</div></div>
+        <div><div class="card-title">Meta ADS vs LinkedIn · Conversión por etapa</div><div class="card-sub">Tasa de avance y tiempo de reacción por canal</div></div>
       </div>
       <div class="card-body" id="comp-box"></div>
     </div>
     <div class="card">
-      <div class="card-head"><div><div class="card-title">Efectividad por Fuente</div><div class="card-sub">Leads totales vs Ingresados</div></div></div>
+      <div class="card-head"><div><div class="card-title">Ingresados por Fuente</div><div class="card-sub">Volumen total vs ingresados — todas las fuentes</div></div></div>
       <div class="card-body"><div class="bar-chart" id="source-box"></div></div>
     </div>
   </div>
 
-  <!-- FINANZAS -->
-  <div class="section-label">Finanzas por Cohorte y Canal</div>
-  <div class="grid-2" style="margin-bottom:20px">
-    <div class="card">
-      <div class="card-head">
-        <div><div class="card-title">Detalle Campañas Meta ADS</div><div class="card-sub">BD Impresiones · Gasto real por cohorte y mes</div></div>
-      </div>
-      <div class="card-body" style="padding:0;overflow-x:auto">
-        <table><thead><tr><th>Cohorte</th><th>Mes</th><th>Impresiones</th><th>Alcance</th><th>Leads</th><th>CPR</th><th>Gastado</th></tr></thead>
-        <tbody id="tbody-meta"></tbody></table>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div><div class="card-title">Inversión Total por Cohorte</div><div class="card-sub">BD Finanzas · Todos los canales · CAC</div></div>
-      </div>
-      <div class="card-body" style="padding:0;overflow-x:auto">
-        <table><thead><tr><th>Cohorte</th><th>Canal</th><th>Inversión</th><th>Ingresados</th><th>CAC</th></tr></thead>
-        <tbody id="tbody-finanzas"></tbody></table>
-      </div>
-    </div>
-  </div>
-
-  <!-- EVOLUCIÓN MENSUAL — gráficos más grandes -->
+  <!-- 4 · EVOLUCIÓN TEMPORAL -->
   <div class="section-label">Evolución Mensual</div>
   <div class="grid-2" style="margin-bottom:20px">
     <div class="card">
@@ -457,13 +420,49 @@ td{padding:8px 12px;vertical-align:middle}
     </div>
     <div class="card">
       <div class="card-head">
-        <div><div class="card-title">Impresiones → Leads → Ingresados por Cohorte</div><div class="card-sub">Rendimiento de campaña Meta</div></div>
+        <div><div class="card-title">Impresiones → Leads → Ingresados por Cohorte</div><div class="card-sub">Rendimiento de campaña Meta ADS</div></div>
       </div>
       <div class="card-body"><canvas id="chart-impresiones"></canvas></div>
     </div>
   </div>
 
-  <!-- RANKING -->
+  <!-- 5 · INVERSIÓN & CAMPAÑA META — contexto de gasto -->
+  <div class="section-label">Inversión & Campaña Meta ADS</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px">
+    <div class="card" style="grid-column:1/2">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Funnel de Plataforma</div>
+          <div class="card-sub">Impresiones → Alcance → Leads reportados por Meta</div>
+        </div>
+        <span class="badge" style="background:#ede9fe;color:#5b21b6">Meta Ads Manager</span>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0" id="funnel-meta-imp-stats"></div>
+        <div style="margin-top:16px" id="funnel-meta-imp"></div>
+      </div>
+    </div>
+    <div class="card" style="grid-column:2/4">
+      <div class="card-head">
+        <div><div class="card-title">Detalle de Campañas por Cohorte</div><div class="card-sub">Gasto real, CPR e impresiones — BD Meta Impresiones</div></div>
+      </div>
+      <div class="card-body" style="padding:0;overflow-x:auto">
+        <table><thead><tr><th>Cohorte</th><th>Mes</th><th>Impresiones</th><th>Alcance</th><th>Leads</th><th>CPR</th><th>Gastado</th></tr></thead>
+        <tbody id="tbody-meta"></tbody></table>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-head">
+      <div><div class="card-title">Inversión Total por Cohorte · CAC</div><div class="card-sub">BD Finanzas · Todos los canales</div></div>
+    </div>
+    <div class="card-body" style="padding:0;overflow-x:auto">
+      <table><thead><tr><th>Cohorte</th><th>Canal</th><th>Inversión</th><th>Ingresados</th><th>CAC</th></tr></thead>
+      <tbody id="tbody-finanzas"></tbody></table>
+    </div>
+  </div>
+
+  <!-- 6 · RANKING — al final, es consulta puntual -->
   <div class="section-label">Ranking de Candidatos Entrevistados</div>
   <div class="grid-auto" id="ranking-box"></div>
 
@@ -825,11 +824,11 @@ function renderTiempos(cands){
   const t3 = avg(cands.map(c=>diffDays(c.fEnt,c.fBrok)));    // entrevista → broker
   const t4 = avg(cands.map(c=>c.tHiring||diffDays(c.fPost,c.fIng))); // total
   document.getElementById('time-box').innerHTML = `
-    <div class="time-item"><div class="time-val">${t0}</div><div class="time-lbl">Postulación → Filtrado</div><div class="time-sub">días promedio</div></div>
-    <div class="time-item"><div class="time-val">${t1}</div><div class="time-lbl">Postulación → Contacto</div><div class="time-sub">días promedio (T. Reacción)</div></div>
-    <div class="time-item"><div class="time-val">${t2}</div><div class="time-lbl">Contacto → Entrevista</div><div class="time-sub">días promedio</div></div>
-    <div class="time-item"><div class="time-val">${t3}</div><div class="time-lbl">Entrevista → Broker</div><div class="time-sub">días promedio</div></div>
-    <div class="time-item"><div class="time-val">${t4}</div><div class="time-lbl">Proceso Total</div><div class="time-sub">postulación → ingreso</div></div>
+    <div class="time-item"><div class="time-val">${t0}</div><div class="time-info"><div class="time-lbl">Postulación → Filtrado</div><div class="time-sub">días promedio hasta revisar CV</div></div></div>
+    <div class="time-item"><div class="time-val">${t1}</div><div class="time-info"><div class="time-lbl">Postulación → Contacto</div><div class="time-sub">T. Reacción · días promedio</div></div></div>
+    <div class="time-item"><div class="time-val">${t2}</div><div class="time-info"><div class="time-lbl">Contacto → Entrevista</div><div class="time-sub">días promedio</div></div></div>
+    <div class="time-item"><div class="time-val">${t3}</div><div class="time-info"><div class="time-lbl">Entrevista → Broker</div><div class="time-sub">días promedio</div></div></div>
+    <div class="time-item"><div class="time-val" style="color:var(--verde)">${t4}</div><div class="time-info"><div class="time-lbl">Proceso Total (Hiring)</div><div class="time-sub">postulación → ingreso · días promedio</div></div></div>
   `;
 }
 
