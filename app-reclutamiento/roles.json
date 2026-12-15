@@ -1,0 +1,11 @@
+{
+  "dev_superuser_role": "admin",
+  "roles": {
+    "admin": { "description": "Acceso total", "features": ["*"] },
+    "reclutador": {
+      "description": "Ve y exporta postulantes, sincroniza con Meta y carga cohortes",
+      "features": ["postulantes.ver", "postulantes.exportar", "sync.ejecutar", "cohortes.editar"]
+    },
+    "consulta": { "description": "Solo ve los postulantes", "features": ["postulantes.ver"] }
+  }
+}
